@@ -3,6 +3,8 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{subcaption}
 \usepackage{graphicx,float,booktabs,tabularx,longtable,amsmath,siunitx,xcolor,hyperref,listings,enumitem,caption,fancyhdr,array}
 \hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!60!black,citecolor=blue!50!black}
 \pagestyle{fancy}\fancyhf{}\lhead{UR3 Pick and Place}\rhead{Robotics Lab Report}\cfoot{\thepage}
@@ -23,10 +25,10 @@
 \vspace{1.4cm}
 {\large\textbf{Group members}}\\[0.7cm]
 \begin{tabular}{c}
-\rule{10cm}{0.4pt}\\[0.85cm]
-\rule{10cm}{0.4pt}\\[0.85cm]
-\rule{10cm}{0.4pt}\\[0.85cm]
-\textbf{Yanis Moussaoui}
+\textbf{Ela SOUAYEH}\\[0.85cm]
+\textbf{Mohamed Said ADDA}\\[0.85cm]
+\textbf{Yasmine BERSALI}\\[0.85cm]
+\textbf{Yanis MOUSSAOUI}\\[0.85cm]
 \end{tabular}
 \vfill
 {\large Master's degree -- Artificial Perception and Robotics}\\[0.3cm]
@@ -168,6 +170,45 @@ The commands are not interchangeable. A good program may use \texttt{MoveJ} for 
 \section{Practical Experiments}
 \subsection{Creation and validation of work frames}
 The first step is to define the pile and box reference frames. The \texttt{Plan\_Piles} frame is taught using the three points indicated in the handout, in the same manner, the \texttt{Plan\_Boite} frame is created using points 4, 5, and 6. After teaching the points, the controller displays a preview, in which the positive axes are checked against the directions shown in the handout before confirming the frame and continuing on with the lab tasks.
+\begin{figure}[H]
+    \centering
+
+    \begin{minipage}{0.42\textwidth}
+        \centering
+
+        \begin{subfigure}[b]{0.42\linewidth}
+            \centering
+            \includegraphics[width=\linewidth]{images/exp1/frames_1.jpeg}
+            
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}[b]{0.48\linewidth}
+            \centering
+            \includegraphics[width=\linewidth, angle=90]{images/exp1/frames_2.jpeg}
+        \end{subfigure}
+
+        \vspace{0.3cm}
+
+        \begin{subfigure}[b]{0.37\linewidth}
+            \centering
+            \includegraphics[width=\linewidth, angle=90]{images/exp1/frames_3.jpeg}
+            
+        \end{subfigure}
+        \hfil
+        \hspace{0.4cm}
+        \begin{subfigure}[b]{0.37\linewidth}
+            \centering
+            \includegraphics[width=\linewidth, angle=90]{images/exp1/frames_4.jpeg}
+            
+        \end{subfigure}
+
+    \end{minipage}
+
+    \caption{Coordinate frames defined during Experiment 1.}
+    \label{fig:exp1_frames}
+\end{figure}
+
+
 \subsection{Rectangular waypoint trajectory}
 First, a new point named \texttt{Waypoint\_1} is created, but it must be taught to the cobot. After that, a \texttt{MoveJ} instruction is added to the program, which allows us to define the type of movement the robot must perform, as well as its speed, acceleration, tool reference frame, and reference coordinate system.
 
@@ -178,7 +219,16 @@ We return to \texttt{Waypoint\_1} and use the \texttt{Waypoint} function to crea
 WP_1\rightarrow WP_2\rightarrow WP_3\rightarrow WP_4.
 \]
 The four points form a rectangle in the $XY$ plane, at a constant height of \SI{30}{mm}.Once all waypoints have been taught, the program can be tested by clicking the \texttt{Play} icon at the bottom of the interface, followed by \texttt{Play from Beginning}. The robot then moves towards the position defined by \texttt{Waypoint\_1}. By pressing and holding the \texttt{Move robot to} button until the robot reaches the first waypoint, the rectangular trajectory can then be executed in the Box coordinate frame.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.25\textwidth]
+    {images/exp1/waypoints.png}
 
+    \caption{Robot execution during Experiment 1.}
+
+    \href{https://drive.google.com/file/d/1xGdWzW0aOfZ4AgjCYeVOcrTez2wKbBs5/view?usp=sharing}
+    {\textbf{Click here to watch the video.}}
+\end{figure}
 Finally, by changing the motion type in the program to \texttt{MoveL} and \texttt{MoveP}, the following differences in the resulting robot movements can be observed:
 
 \begin{itemize}
@@ -188,10 +238,6 @@ Finally, by changing the motion type in the program to \texttt{MoveL} and \textt
 \end{itemize}
 
 
-\begin{figure}[H]\centering
-\IfFileExists{figures/waypoint_trajectory.png}{\includegraphics[width=.72\textwidth]{figures/waypoint_trajectory.png}}{\fbox{\parbox[c][4cm][c]{.72\textwidth}{\centering Insert a screenshot of the four-waypoint trajectory here.}}}
-\caption{Rectangular trajectory defined in the box reference frame.}\label{fig:waypoints}
-\end{figure}
 
 \subsection{Vacuum gripper configuration}
 The second part replaces the initial tool with a vacuum gripper. The corresponding TCP and tool configuration must be selected so that the controller uses the correct tool reference. The PolyScope palletizing template is then used to organize the handling sequence, including a source pattern for the piles, a destination pattern for the box, a pick operation, and a release operation.
@@ -203,9 +249,64 @@ The handout introduces force-based contact detection. The robot moves towards th
 
 \subsection{Palletizing sequence}
 After picking an object, the robot moves to the destination pattern and releases it. The initial destination grid contains three positions. A \texttt{Release} operation deactivates the vacuum gripper at the destination. The handout also instructs the user to add a \texttt{Halt} instruction after the destination palletizing operation.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.2\textwidth]
+    {images/exp1/frames_1.jpeg}
 
+    \caption{Robot execution during box 3*1 Experiment .}
+
+    \href{https://drive.google.com/file/d/1laIOjhT0S7m2V84M8CbwzzvuaDlyWS5C/view?usp=sharing}
+    {\textbf{Click here to watch the video.}}
+\end{figure}
 The final challenge extends the task to a box containing a $3\times3$ arrangement and three layers for each pile. The palletizing pattern and object count must be adapted to this complete task.
+\begin{figure}[H]
+    \centering
 
+    \begin{minipage}{0.42\textwidth}
+        \centering
+
+        \begin{subfigure}[b]{0.35\linewidth}
+            \centering
+            \includegraphics[width=\linewidth]{images/defis/defis_1.jpeg}
+        \end{subfigure}
+        \hfil
+        \hspace{0.2cm}
+        \begin{subfigure}[b]{0.35\linewidth}
+            \centering
+            \includegraphics[width=\linewidth]{images/defis/defis_2.jpeg}
+        \end{subfigure}
+
+        \vspace{0.3cm}
+
+        \begin{subfigure}[b]{0.35\linewidth}
+            \centering
+            \includegraphics[width=\linewidth]{images/defis/defis_3.jpeg}
+        \end{subfigure}
+        \hfil
+        \hspace{0.2cm}
+        \begin{subfigure}[b]{0.35\linewidth}
+            \centering
+            \includegraphics[width=\linewidth]{images/defis/defis_4.jpeg}
+        \end{subfigure}
+
+    \end{minipage}
+
+    \caption{Experimental results obtained during the challenges.}
+    \label{fig:defis_results}
+\end{figure}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.25\textwidth]
+    {images/defis/defis_3.jpeg}
+
+    \caption{Robot execution during box 3*3 Experiment.}
+
+    \href{https://drive.google.com/file/d/1iMfVaBCJffa73K9QYWK2k2DtxAhWBzyZ/view?usp=sharing}
+    {\textbf{Click here to watch the video.}}
+\end{figure}
 \subsection{Experimental results and observed outcome}
 The following table summarizes what was done during the lab session and what were our group's observations.
 
@@ -281,11 +382,11 @@ For the ROS~2 Humble environment used in this coursework, a reproducible workflo
 
 
 \begin{figure}[H]\centering
-\IfFileExists{images/UR3_cobot.png}{\includegraphics[width=.60\textwidth]{images/UR3_cobot.png}}{\fbox{\parbox[c][5cm][c]{.82\textwidth}{\centering Insert an RViz screenshot showing the UR3 model here.}}}
+\IfFileExists{images/UR3_cobot.png}{\includegraphics[width=.35\textwidth]{images/UR3_cobot.png}}{\fbox{\parbox[c][5cm][c]{.82\textwidth}{\centering Insert an RViz screenshot showing the UR3 model here.}}}
 \caption{UR3 model in RViz, with joint state publishers.}\label{fig:rviz}
 \end{figure}
 \begin{figure}[H]\centering
-\IfFileExists{images/UR3_cobot_coordinate frames.png}{\includegraphics[width=.60\textwidth]{images/UR3_cobot_coordinate frames.png}}{\fbox{\parbox[c][5cm][c]{.82\textwidth}{\centering Insert an RViz screenshot showing the TF frames here.}}}
+\IfFileExists{images/UR3_cobot_coordinate frames.png}{\includegraphics[width=.35\textwidth]{images/UR3_cobot_coordinate frames.png}}{\fbox{\parbox[c][5cm][c]{.82\textwidth}{\centering Insert an RViz screenshot showing the TF frames here.}}}
 \caption{Robot coordinate frames displayed using the TF display in RViz.}\label{fig:frames}
 \end{figure}
 
