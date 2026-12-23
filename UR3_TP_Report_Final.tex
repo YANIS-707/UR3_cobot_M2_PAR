@@ -8,6 +8,7 @@
 \pagestyle{fancy}\fancyhf{}\lhead{UR3 Pick and Place}\rhead{Robotics Lab Report}\cfoot{\thepage}
 \setlength{\headheight}{14pt}
 \lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{gray!8},frame=single,breaklines=true,columns=fullflexible}
+\setlength{\parindent}{0pt}
 \begin{document}
 \begin{titlepage}
 \centering
@@ -33,10 +34,15 @@
 {\large December 2026}
 \end{titlepage}
 \begin{abstract}
-This report studies the programming and use of a Universal Robots UR3 collaborative robot for a pick-and-place application. The laboratory introduces reference frames, waypoint programming, joint-space and Cartesian motion, tool configuration, force-based contact detection, and palletizing. The report describes the robot and its control principles, explains the procedures in the laboratory handout, discusses limitations of native teach-pendant programming, and outlines how ROS~2, MoveIt~2, URDF, and RViz can extend the development workflow. The report also records the connection and waypoint difficulties encountered during the session and makes clear that the final nine-piece box-filling challenge was not completed.
-\end{abstract}
-\tableofcontents\newpage
+Collaborative robots (or cobots) are designed for applications involving interaction between human operators and robots. Their operating speeds and forces are limited to ensure operator safety. Unlike traditional industrial robots, they can therefore be integrated into production environments without necessarily requiring fully enclosed safety cages. This ease of integration makes them suitable for a wide range of applications, including industrial tasks such as pick-and-place operations, as well as non-industrial applications in education and cooking.
 
+In this practical session, a UR3 collaborative robot is used to perform a pick-and-place task aimed at filling a chocolate box with chocolates initially arranged in piles. The task involves developing a robot program based on taught waypoints and implementing force-control functionality to detect contact during the operation.
+
+This report presents the UR3 robot and its control principles, describes the procedures specified in the laboratory handout, and discusses the limitations of native teach-pendant programming. It also explores how ROS 2, MoveIt 2, URDF, and RViz can extend the robot development and simulation workflow. Finally, it documents the difficulties encountered during the practical session and distinguishes between the tasks successfully completed and those that could not be completed.
+\end{abstract}
+\clearpage
+\tableofcontents\newpage
+\clearpage
 \section{Introduction}
 Industrial robotic arms are widely used for repetitive operations such as handling, assembly, packaging, and palletizing. Collaborative robots (cobots) are designed for applications where interaction with people may be required, subject to an appropriate risk assessment and safety configuration.
 
@@ -51,7 +57,8 @@ The robot used in the laboratory is the UR3, manufactured by Universal Robots. I
 The principal components are the robot base, six articulated joints, connecting links, tool flange, control box, teach pendant running PolyScope, and the end-effector. In this laboratory, the initial tool is replaced by a vacuum gripper, which picks objects by generating suction at its contact surface. The UR3 is intended for compact workcells and light-duty manipulation; its small footprint is useful where installation space is limited.
 
 \subsection{Main technical specifications}
-Table~\ref{tab:ur3specs} summarizes the principal specifications published for the standard UR3. These values must not be confused with those of the UR3e: the exact robot generation should be checked on the laboratory robot's identification plate. The values below are taken from the manufacturer's UR3 technical information \cite{ur3spec}.
+Table~\ref{tab:ur3specs} summarizes the principal specifications published for the standard UR3. 
+The values below are taken from the manufacturer's UR3 technical information \cite{ur3spec}.
 
 \begin{table}[H]
 \centering
@@ -75,7 +82,8 @@ Communication & Ethernet / TCP-IP and Modbus TCP are listed in the standard tech
 \end{tabularx}
 \end{table}
 
-The 500 mm reach is a maximum radial reach, not a guarantee that every point inside a 500 mm sphere is reachable in every orientation. Joint limits, self-collision, the tool geometry, and the mounting arrangement restrict the usable workspace. The manufacturer's technical drawing should be consulted for the exact link dimensions and reach envelope. The payload rating includes the tool and any carried object, so the vacuum gripper mass must be included when checking the load.
+The 500 mm reach is a maximum radial reach, not a guarantee that every point inside a 500 mm sphere is reachable in every orientation. Joint limits, self-collision, the tool geometry, and the mounting arrangement restrict the usable workspace. 
+
 
 \subsection{Sensors, feedback, and safety}
 The robot controller uses joint feedback to estimate and regulate the six joint positions. The robot also provides force-related information used by PolyScope features such as force mode and tool-contact detection; the precise sensing and force-estimation implementation depends on the robot generation. It is therefore safer to describe the laboratory function as controller-provided force/contact detection rather than assume that the arm contains a separate external six-axis force sensor. Safety functions monitor the robot and its configured limits, but collaborative operation is not automatically safe in every application: the complete workcell, tool, payload, speed, and possible contact scenarios require a risk assessment.
@@ -159,14 +167,26 @@ The commands are not interchangeable. A good program may use \texttt{MoveJ} for 
 
 \section{Practical Experiments}
 \subsection{Creation and validation of work frames}
-The first step is to define the pile and box reference frames. The \texttt{Plan\_Piles} frame is taught using the three points indicated in the handout. The \texttt{Plan\_Boite} frame is created in the same way using points 4, 5, and 6. After teaching the points, the controller displays a preview. The positive axes should be checked against the directions shown in the handout before confirming the frame.
-
+The first step is to define the pile and box reference frames. The \texttt{Plan\_Piles} frame is taught using the three points indicated in the handout, in the same manner, the \texttt{Plan\_Boite} frame is created using points 4, 5, and 6. After teaching the points, the controller displays a preview, in which the positive axes are checked against the directions shown in the handout before confirming the frame and continuing on with the lab tasks.
 \subsection{Rectangular waypoint trajectory}
-A new PolyScope program is created and saved as \texttt{Test}. Four waypoint instructions are added under a \texttt{MoveJ} node. Each waypoint is taught by entering the coordinates specified in the box frame. The sequence is
+First, a new point named \texttt{Waypoint\_1} is created, but it must be taught to the cobot. After that, a \texttt{MoveJ} instruction is added to the program, which allows us to define the type of movement the robot must perform, as well as its speed, acceleration, tool reference frame, and reference coordinate system.
+
+From the \texttt{Feature} drop-down menu of the \texttt{MoveJ} motion type, we select \texttt{Bo\^ite} to ensure that the movement is defined relative to the Box coordinate frame, and we leave the remaining parameters at their default values.
+
+We return to \texttt{Waypoint\_1} and use the \texttt{Waypoint} function to create the three remaining points of the rectangle. Each waypoint is taught by entering the coordinates specified in the Box coordinate frame, with the sequence being:
 \[
 WP_1\rightarrow WP_2\rightarrow WP_3\rightarrow WP_4.
 \]
-The four points form a rectangle in the $XY$ plane, at a constant height of \SI{30}{mm}. Once taught, the program can be tested at reduced speed and under appropriate supervision.
+The four points form a rectangle in the $XY$ plane, at a constant height of \SI{30}{mm}.Once all waypoints have been taught, the program can be tested by clicking the \texttt{Play} icon at the bottom of the interface, followed by \texttt{Play from Beginning}. The robot then moves towards the position defined by \texttt{Waypoint\_1}. By pressing and holding the \texttt{Move robot to} button until the robot reaches the first waypoint, the rectangular trajectory can then be executed in the Box coordinate frame.
+
+Finally, by changing the motion type in the program to \texttt{MoveL} and \texttt{MoveP}, the following differences in the resulting robot movements can be observed:
+
+\begin{itemize}
+    \item \textbf{MoveL (Linear movement):} The robot's TCP follows a straight-line path between consecutive waypoints in Cartesian space. Consequently, the robot follows the rectangular trajectory more accurately, with clearly defined transitions at the corners. However, the robot may need to slow down or stop at each waypoint to change direction.
+
+    \item \textbf{MoveP (Process movement):} The TCP follows linear segments between waypoints while using circular blending to smooth the transitions between them. Unlike MoveL, the robot does not necessarily stop at each waypoint. Instead, it rounds the corners of the rectangular trajectory, allowing it to maintain a more continuous and nearly constant speed. This produces smoother motion and reduces abrupt changes in direction, but the TCP no longer passes exactly through every waypoint when blending is applied.
+\end{itemize}
+
 
 \begin{figure}[H]\centering
 \IfFileExists{figures/waypoint_trajectory.png}{\includegraphics[width=.72\textwidth]{figures/waypoint_trajectory.png}}{\fbox{\parbox[c][4cm][c]{.72\textwidth}{\centering Insert a screenshot of the four-waypoint trajectory here.}}}
@@ -187,17 +207,36 @@ After picking an object, the robot moves to the destination pattern and releases
 The final challenge extends the task to a box containing a $3\times3$ arrangement and three layers for each pile. The palletizing pattern and object count must be adapted to this complete task.
 
 \subsection{Experimental results and observed outcome}
-The following table separates what was attempted from what can be confirmed from the group's observations. No numerical accuracy or cycle-time measurements were recorded in the information available for this report, so none are claimed.
+The following table summarizes what was done during the lab session and what were our group's observations.
 
-\clearpage
-\begin{longtable}{>{\raggedright\arraybackslash}p{.29\textwidth}>{\raggedright\arraybackslash}p{.63\textwidth}}
-\toprule\textbf{Item}&\textbf{Observation from the laboratory session}\\\midrule
-Frame definition&Work frames were part of the programming procedure. The frame axes and TCP should be checked on the PolyScope preview; no quantitative frame-calibration error was measured.\\
-Waypoint trajectory&The group attempted to teach and execute the four-point sequence. During the attempts, the robot did not proceed beyond the second waypoint, so the complete rectangle was not validated.\\
-Vacuum gripper&Tool connection/detection problems occurred. The group checked that the tool was firmly attached and reviewed the tool-connection configuration; changing the connection setting helped resolve some setup problems. Reliable repeated pick performance was not established.\\
-Force detection&The handout specified a negative base-Z approach at 99 mm/s with a Tool Contact condition. A measured detection repeatability or force threshold was not recorded.\\
-Palletizing&The palletizing sequence was studied and configured as part of the exercise, but the final full-box task was not completed; placement accuracy was not measured.\\
-Final challenge&Not completed: the group did not demonstrate filling the box with the complete nine-piece arrangement.\\\bottomrule
+\begin{longtable}{
+    >{\raggedright\arraybackslash}p{.29\textwidth}
+    >{\raggedright\arraybackslash}p{.63\textwidth}
+}
+\toprule
+\textbf{Item} & \textbf{Observations from the Laboratory Session} \\
+\midrule
+
+Frame definition &
+Work frames were part of the programming procedure. The frame axes and TCP were checked using the PolyScope preview to verify that they matched the reference frames specified in the laboratory handout. \\
+
+Waypoint trajectory &
+Our group attempted to teach and execute the four-point sequence. However, during the initial attempts, the robot failed to proceed beyond the second waypoint due to connection problems encountered at the beginning of the session. After resolving these issues, we were able to execute the complete rectangular trajectory. \\
+
+Vacuum gripper &
+Tool connection and detection problems occurred several times during the experiment. Our group checked that the tool was firmly attached and reviewed the tool connection configuration. Changing the connection setting subsequently helped resolve some of the setup problems. \\
+
+Force detection &
+The handout specified an approach along the negative Base Z direction at 99 mm/s, with a Tool Contact condition. We were able to configure this functionality using the appropriate menu. \\
+
+Palletizing &
+The palletizing sequence was studied and configured as part of the exercise. The initial task involving the three-piece arrangement was completed, but the final task of filling the box with nine pieces was not completed. \\
+
+
+Final challenge &
+Not completed: our group was unable to fill the box with the complete nine-piece arrangement. \\
+
+\bottomrule
 \end{longtable}
 
 \section{Limitations of Native Industrial Robot Programming}
@@ -220,29 +259,11 @@ ROS~2 is robotics middleware that provides communication mechanisms and software
 A ROS~2 pick-and-place system could contain a robot driver node, a perception node for object detection and pose estimation, a planning component for collision-free trajectories, a task-execution node, and visualization tools.
 
 \subsection{MoveIt 2 for motion planning}
-MoveIt~2 is a motion-planning framework for ROS~2. It provides interfaces for planning and executing robot motions, collision checking, and robot kinematics. For this application, it could compute inverse kinematics, plan collision-free trajectories between piles and the box, impose TCP orientation constraints, check reachability, and adapt trajectories when object poses change. MoveIt~2 does not automatically guarantee safe operation: the robot model, collision geometry, planning scene, controller configuration, and safety procedures must be validated.
+MoveIt~2 is a motion-planning framework for ROS~2. It provides interfaces for planning and executing robot motions, collision checking, and robot kinematics. For this application, it could compute inverse kinematics, plan collision-free trajectories between piles and the box, impose TCP orientation constraints, check reachability, and adapt trajectories when object poses change.
 
 \subsection{URDF robot description}
 The Unified Robot Description Format (URDF) is an XML format used in ROS to describe links, joints, visual geometry, collision geometry, and coordinate relationships. A URDF model provides the kinematic structure required by visualization and planning tools. A UR3 model must describe the six revolute joints, links, base frame, and tool attachment. The end-effector can be represented by an additional fixed joint connecting the tool to the robot flange.
 
-A simplified URDF structure is shown below; it is illustrative only and is not a complete UR3 model:
-\begin{lstlisting}[language=XML]
-<robot name="ur3_example">
-  <link name="base_link"/>
-  <link name="shoulder_link"/>
-  <joint name="shoulder_pan_joint" type="revolute">
-    <parent link="base_link"/>
-    <child link="shoulder_link"/>
-    <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="0 0 1"/>
-    <limit lower="-3.14" upper="3.14"
-           effort="150" velocity="3.14"/>
-  </joint>
-  <!-- Additional links and joints are required
-       for the complete six-axis robot. -->
-</robot>
-\end{lstlisting}
-For practical work, a validated Universal Robots description package should be preferred over an incomplete hand-written model. The robot variant and calibration configuration must match the hardware.
 
 \subsection{RViz visualization}
 RViz is a 3D visualization tool for ROS. It can display the robot model, TF coordinate frames, sensor data, and planned trajectories. It is useful for checking the robot description and understanding the relationship between the base, tool, and workpiece frames.
@@ -258,51 +279,36 @@ For the ROS~2 Humble environment used in this coursework, a reproducible workflo
 \item In RViz, set the fixed frame to the robot base frame, add \texttt{RobotModel}, and enable \texttt{TF}. Inspect the six links and joint frames. If joint-state GUI publishing is part of the chosen launch workflow, move the sliders to verify that the model articulates as expected.
 \end{enumerate}
 
-The following commands check the ROS~2 environment and package installation. They do not by themselves prove that RViz visualization was completed:
-\begin{lstlisting}
-source /opt/ros/humble/setup.bash
-ros2 pkg list | grep ur_description
-ros2 pkg prefix ur_description
-\end{lstlisting}
 
 \begin{figure}[H]\centering
-\IfFileExists{images/UR3_cobot.png}{\includegraphics[width=.82\textwidth]{images/UR3_cobot.png}}{\fbox{\parbox[c][5cm][c]{.82\textwidth}{\centering Insert an RViz screenshot showing the UR3 model here.}}}
-\caption{UR3 model in RViz. Insert a genuine screenshot captured from the completed ROS~2 visualization.}\label{fig:rviz}
+\IfFileExists{images/UR3_cobot.png}{\includegraphics[width=.60\textwidth]{images/UR3_cobot.png}}{\fbox{\parbox[c][5cm][c]{.82\textwidth}{\centering Insert an RViz screenshot showing the UR3 model here.}}}
+\caption{UR3 model in RViz, with joint state publishers.}\label{fig:rviz}
 \end{figure}
 \begin{figure}[H]\centering
-\IfFileExists{images/UR3_cobot_coordinate frames.png}{\includegraphics[width=.82\textwidth]{images/UR3_cobot_coordinate frames.png}}{\fbox{\parbox[c][5cm][c]{.82\textwidth}{\centering Insert an RViz screenshot showing the TF frames here.}}}
-\caption{Robot coordinate frames displayed using the TF display in RViz. Insert a genuine screenshot and identify the visible frames.}\label{fig:frames}
+\IfFileExists{images/UR3_cobot_coordinate frames.png}{\includegraphics[width=.60\textwidth]{images/UR3_cobot_coordinate frames.png}}{\fbox{\parbox[c][5cm][c]{.82\textwidth}{\centering Insert an RViz screenshot showing the TF frames here.}}}
+\caption{Robot coordinate frames displayed using the TF display in RViz.}\label{fig:frames}
 \end{figure}
 
 \section{Discussion}
-\subsection{Assessment against the laboratory objectives}
-The work completed can be evaluated against the six stated objectives. The robot structure and basic motion concepts are explained in this report, and the group attempted the practical waypoint and tool/palletizing exercises. However, the waypoint sequence was not validated beyond the second point and the nine-piece challenge was not completed. The ROS~2, URDF, and RViz sections currently explain a technically appropriate workflow; they should only be described as practical results if the group actually ran the visualization and inserts its own screenshots. This distinction is essential for an accurate report.
-
-The practical outcome is therefore partial rather than fully successful. Nevertheless, the difficulties are relevant engineering observations: reliable robot operation depends on the complete chain of physical tool attachment, tool detection/configuration, TCP definition, work-frame definition, target reachability, and motion command. A failure at an early stage can prevent validation of all later stages.
-The laboratory illustrated the main stages of an industrial pick-and-place application: defining workpiece reference frames, teaching target poses, configuring an end-effector, detecting contact, and sequencing pick-and-place operations. In practice, the task was more demanding than simply entering the coordinates given in the handout. Several difficulties had to be addressed during setup and execution.
-
 \subsection{Difficulties encountered and troubleshooting}
 One recurring difficulty concerned the connection and detection of the tool. The tool had to be firmly and correctly attached, and its connection status had to be checked before running the program. When the controller reported a connection error or did not detect the tool as expected, the tool configuration was reviewed. Changing the tool-connection setting, including selecting the appropriate ``No connection'' option where applicable, helped resolve some of the setup problems. This experience showed that a correct program cannot run reliably if the physical tool and its configuration are not consistent.
 
-Another challenge was teaching and checking different robot positions. Entering or teaching a waypoint requires attention to the active reference frame, the TCP, and the target orientation. The waypoint sequence was particularly difficult to configure: the robot did not proceed beyond the second point during our attempts. This prevented us from validating the complete trajectory. Possible causes in this type of situation include an unreachable target, an inconsistent frame or tool definition, or a motion-planning/configuration issue; without a recorded controller error message, the exact cause cannot be established. The practical lesson is to test each waypoint individually at reduced speed, verify the selected feature and TCP, and inspect the controller's error message before continuing to the next point.
-
-The connection issue and the waypoint issue also demonstrated that troubleshooting should be systematic. The tool should first be mechanically secured and correctly detected; the active TCP and reference frame should then be verified; finally, each target should be tested separately before executing the full sequence. This approach makes it easier to isolate whether a failure comes from the hardware setup, coordinate definition, or motion command.
+Another challenge was teaching and checking different robot positions. Entering or teaching a waypoint requires attention to the active reference frame, the TCP, and the target orientation. The waypoint sequence was particularly difficult to configure: the robot did not proceed beyond the second point during our first attempts. 
 
 \subsection{Outcome of the final palletizing challenge}
-We did not complete the final challenge of filling the box with the full arrangement of nine pieces. Therefore, the report does not claim that the complete $3\times3$ filling task was successfully demonstrated. The earlier setup and programming exercises provided experience with the tool, waypoints, and palletizing logic, but the remaining connection and motion difficulties limited the time available to complete and validate the final sequence. This is an important limitation of the experimental results and should be considered when assessing the outcome of the session.
+We did not complete the final challenge of filling the box with the full arrangement of nine pieces.  Only the $3\times1$ filling task was successfully demonstrated and completed. The earlier setup and programming exercises provided experience with the tool, waypoints, and palletizing logic, but the remaining connection and motion difficulties limited the time available to complete and validate the final sequence.  
 
 \subsection{Technical interpretation}
 A waypoint is meaningful only with respect to the selected reference frame. A frame taught with an incorrect origin or axis orientation can make correct numerical coordinates correspond to unexpected physical locations. The frame preview should therefore be checked before executing a trajectory. Similarly, the TCP and tool configuration must correspond to the physical end-effector.
 
-The distinction between joint-space and Cartesian motion is also important. A rectangular arrangement of Cartesian target points does not imply that a \texttt{MoveJ} command produces a rectangular TCP path. Motion type must be selected according to the task requirements. Testing points individually is especially useful when the robot stops before reaching a later waypoint.
+The distinction between joint-space and Cartesian motion is also important. A rectangular arrangement of Cartesian target points does not imply that a \texttt{MoveJ} command produces a rectangular TCP path. Motion type must be selected according to the task requirements. 
 
-Finally, force-based contact detection can improve robustness when the exact object height is uncertain, but it must be configured with appropriate directions, speeds, and safety limits. For more complex applications, integrating perception and motion planning through ROS~2 can provide greater flexibility than a fixed waypoint-only program. However, ROS~2 does not remove the need for correct hardware connections, tool calibration, reference frames, and safety validation.
+Finally, force-based contact detection can improve robustness when the exact object height is uncertain, but it must be configured with appropriate directions, speeds, and safety limits. For more complex applications, integrating perception and motion planning through ROS~2 can provide greater flexibility than a fixed waypoint-only program. 
 
 \section{Conclusion}
-This laboratory introduced the programming of a UR3 collaborative robot for a pick-and-place application. The work covered reference frames, waypoint programming, joint-space and Cartesian motion, tool configuration, contact detection, and palletizing logic. The group encountered practical difficulties with tool connection/detection and waypoint execution; in particular, the robot did not proceed beyond the second waypoint, and the final nine-piece box-filling challenge was not completed.
+This laboratory introduced the programming of a UR3 collaborative robot for a pick-and-place application. The work covered reference frames, waypoint programming, joint-space and Cartesian motion, tool configuration, contact detection, and palletizing logic. The group encountered practical difficulties with tool connection/detection and waypoint execution; in particular, the robot did not proceed beyond the second waypoint during the first attempts, and the final nine-piece box-filling challenge was not completed.
 
-These limitations do not remove the technical value of the exercise, but they restrict the experimental conclusions that can be drawn. The main lessons are that the TCP and reference frames must be verified before motion, joint-space and Cartesian commands produce different TCP paths, and troubleshooting should isolate hardware, configuration, and motion-planning causes systematically. ROS~2, the Universal Robots description package, MoveIt~2, and RViz provide a more modular development and visualization environment, but their benefits must be demonstrated through an actual model launch, correct robot variant, and genuine screenshots. A complete assessment of the ROS-based task therefore depends on completing and documenting that practical step.
-
+The main lessons are that the TCP and reference frames must be verified before motion, joint-space and Cartesian commands produce different TCP paths, and troubleshooting should isolate hardware, configuration, and motion-planning causes systematically. ROS~2, the Universal Robots description package, MoveIt~2, and RViz provide a more modular development and visualization environment.
 \section*{References}
 \begin{enumerate}[label={[\arabic*]},leftmargin=*]
 \item G. Simi\~ao Ramalho, \textit{TP 1 -- Cobotique / Pick and Place}, laboratory handout, 8 February 2023.
